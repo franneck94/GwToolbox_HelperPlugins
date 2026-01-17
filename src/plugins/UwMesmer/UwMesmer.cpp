@@ -242,7 +242,7 @@ void UwMesmer::SignalTerminate()
 
 bool UwMesmer::CanTerminate()
 {
-    return true;
+    return GW::Hook::GetInHookCount() == 0;
 }
 
 void UwMesmer::Terminate()

@@ -50,7 +50,11 @@ DLLAPI ToolboxPlugin *ToolboxPluginInstance()
 void UwRanger::Initialize(ImGuiContext *ctx, const ImGuiAllocFns fns, const HMODULE toolbox_dll)
 {
     ToolboxUIPlugin::Initialize(ctx, fns, toolbox_dll);
-    GW::Initialize();
+    if (!GW::Initialize())
+    {
+        GW::Terminate();
+        return;
+    }
 
     WriteChat(GW::Chat::CHANNEL_GWCA1, L"Initialized", L"UwRanger");
 }
@@ -63,7 +67,7 @@ void UwRanger::SignalTerminate()
 
 bool UwRanger::CanTerminate()
 {
-    return true;
+    return GW::Hook::GetInHookCount() == 0;
 }
 
 void UwRanger::Terminate()

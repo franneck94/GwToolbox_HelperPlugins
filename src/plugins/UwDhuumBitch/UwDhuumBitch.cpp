@@ -59,7 +59,11 @@ DLLAPI ToolboxPlugin *ToolboxPluginInstance()
 void UwDhuumBitch::Initialize(ImGuiContext *ctx, const ImGuiAllocFns fns, const HMODULE toolbox_dll)
 {
     ToolboxUIPlugin::Initialize(ctx, fns, toolbox_dll);
-    GW::Initialize();
+    if (!GW::Initialize())
+    {
+        GW::Terminate();
+        return;
+    }
 
     uw_metadata.Initialize();
 
@@ -74,7 +78,7 @@ void UwDhuumBitch::SignalTerminate()
 
 bool UwDhuumBitch::CanTerminate()
 {
-    return true;
+    return GW::Hook::GetInHookCount() == 0;
 }
 
 void UwDhuumBitch::Terminate()

@@ -72,7 +72,11 @@ DLLAPI ToolboxPlugin *ToolboxPluginInstance()
 void UwEmo::Initialize(ImGuiContext *ctx, const ImGuiAllocFns fns, const HMODULE toolbox_dll)
 {
     ToolboxUIPlugin::Initialize(ctx, fns, toolbox_dll);
-    GW::Initialize();
+    if (!GW::Initialize())
+    {
+        GW::Terminate();
+        return;
+    }
 
     emo_routine.Initialize();
     skillbar.Initialize();
@@ -89,7 +93,7 @@ void UwEmo::SignalTerminate()
 
 bool UwEmo::CanTerminate()
 {
-    return true;
+    return GW::Hook::GetInHookCount() == 0;
 }
 
 void UwEmo::Terminate()

@@ -120,7 +120,7 @@ void SmartST::SignalTerminate()
 
 bool SmartST::CanTerminate()
 {
-    return true;
+    return GW::Hook::GetInHookCount() == 0;
 }
 
 void SmartST::Terminate()
@@ -131,7 +131,11 @@ void SmartST::Terminate()
 void SmartST::Initialize(ImGuiContext *ctx, const ImGuiAllocFns fns, const HMODULE toolbox_dll)
 {
     ToolboxUIPlugin::Initialize(ctx, fns, toolbox_dll);
-
+    if (!GW::Initialize())
+    {
+        GW::Terminate();
+        return;
+    }
     GW::Chat::WriteChat(GW::Chat::CHANNEL_GWCA1, L"Initialized", L"Smart ST");
 }
 

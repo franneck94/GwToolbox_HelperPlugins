@@ -57,7 +57,7 @@ void SmartCommands::SignalTerminate()
 
 bool SmartCommands::CanTerminate()
 {
-    return true;
+    return GW::Hook::GetInHookCount() == 0;
 }
 
 void SmartCommands::Terminate()
