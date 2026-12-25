@@ -14,14 +14,18 @@ Refer to the [documentation](https://franneck94.github.io/GwToolbox_HelperPlugin
   - Heros will follow the player with smart flagging and a maximal fall-back uptime, when following activated or player pings distant target
   - Set all heros behaviour with one click
   - Spike players target with one click
+  - Scatter the heros in fights: BiP, SoS, ST and monks in the backline, mesmers in the middle, player in front
 - Smart BiP
   - The player regardless of the weapon when low energy (see the doc for the logic)
 - Smart ST
   - Use Shelter and Union when in fight if not already present
+  - The hero walks close enough to you, such that everyone within spellcast range + 500 of you is protected
 - Smart SoS:
-  - Use SoS whe in fight if not all three spirits are already present
+  - Use SoS when in fight if not all three spirits are already present
+  - The hero walks close enough to the enemies, such that the spirits reach the center of the enemy group
 - Smart splinter
   - Use splinter weapon on the player if melee attacker and is attacking multiple enemies
+  - Ritualist heroes do not replace it with another weapon spell, except you are below 15% health
 - Smart vigorous spirit
   - Use vigorous spirit on the player if melee attacker and is attacking
 - Smart honor
@@ -31,6 +35,8 @@ Refer to the [documentation](https://franneck94.github.io/GwToolbox_HelperPlugin
   - Immediatly remove important conditions on the player
 - Smart hero rupting
   - Mesmer heros will rupt important enemy skills
+- Smart dagger
+  - Blocks dagger attacks that cannot follow the last attack on your target, e.g. a dual attack without an off-hand attack
 
 Note: For a full list of hexes, conditions and skills to rupt look into the documentation
 

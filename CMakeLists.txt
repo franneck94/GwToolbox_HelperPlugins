@@ -72,6 +72,7 @@ include(gwtoolboxdll_plugins)
 set(PLUGINS
     HeroWIndow
     SmartBip
+    SmartDagger
     SmartHexAndCondRemove
     SmartHonor
     SmartSkillRupts

@@ -9,91 +9,78 @@
 #include "DataLivings.h"
 #include "Helper.h"
 #include "HelperAgents.h"
-#include "HelperHero.h"
+#include "HelperHeroFlags.h"
 #include "HelperMaps.h"
+#include "HelperPlayer.h"
 #include "SmartSoS.h"
+#include "SpiritPlacer.h"
 #include "Utils.h"
+#include "UtilsPositioning.h"
 
 #include <imgui.h>
 
 namespace
 {
-bool UseSosInFight()
+std::vector<GW::AgentLiving *> GetEnemiesInAggro()
+{
+    return Helper::Hero::LivingEnemiesInRange(GetPlayerPos(), GW::Constants::Range::Spellcast);
+}
+
+bool AreSpiritsNeeded()
 {
     constexpr static auto SOS1_AGENT_ID = uint32_t{4229};
     constexpr static auto SOS2_AGENT_ID = uint32_t{4230};
     constexpr static auto SOS3_AGENT_ID = uint32_t{4231};
 
-    constexpr static auto skill_id = GW::Constants::SkillID::Signet_of_Spirits;
-    constexpr static auto skill_class = GW::Constants::Profession::Ritualist;
-    constexpr static auto wait_ms = 1000UL;
-    constexpr static auto target_logic = Helper::Hero::TargetLogic::NO_TARGET;
-    constexpr static auto ignore_effect_agent_id = false;
-    constexpr static auto check_for_effect = false;
-
-    auto player_conditions = []() {
-        const auto agents_ptr = GW::Agents::GetAgentArray();
-        if (!agents_ptr)
-            return false;
-        auto &agents = *agents_ptr;
-
-        const auto player_pos = GetPlayerPos();
-        const auto num_enemies_in_aggro_of_player = AgentLivingData::NumAgentsInRange(player_pos,
-                                                                                      GW::Constants::Allegiance::Enemy,
-                                                                                      GW::Constants::Range::Spellcast);
-
-        auto spirits_in_range = std::vector<GW::AgentLiving *>{};
-        for (auto *enemy : agents)
-        {
-            if (!enemy)
-                continue;
-
-            const auto dist_to_enemy = GW::GetDistance(player_pos, enemy->pos);
-            if (dist_to_enemy > GW::Constants::Range::Spellcast + 200.0F)
-                continue;
-
-            if (!enemy)
-                continue;
-            const auto enemy_living = enemy->GetAsAgentLiving();
-            if (!enemy_living || enemy_living->allegiance != GW::Constants::Allegiance::Spirit_Pet)
-                continue;
-
-            spirits_in_range.push_back(enemy_living);
-        }
-
-        const auto num_sos_spirits_in_range = static_cast<uint32_t>(FoundSpirit(spirits_in_range, SOS1_AGENT_ID)) +
-                                              static_cast<uint32_t>(FoundSpirit(spirits_in_range, SOS2_AGENT_ID)) +
-                                              static_cast<uint32_t>(FoundSpirit(spirits_in_range, SOS3_AGENT_ID));
-
-        if (num_enemies_in_aggro_of_player > 6U)
-            return (IsFighting() || CanFight()) && num_sos_spirits_in_range < 3U;
-        else if (num_enemies_in_aggro_of_player > 4U)
-            return (IsFighting() || CanFight()) && num_sos_spirits_in_range < 2U;
-        else if (num_enemies_in_aggro_of_player > 2U)
-            return (IsFighting() || CanFight()) && num_sos_spirits_in_range < 1U;
-
+    if (!IsFighting() && !CanFight())
         return false;
-    };
 
-    const auto hero_conditions = [](const GW::AgentLiving *hero_living) {
-        if (!hero_living)
-            return false;
+    const auto num_enemies = GetEnemiesInAggro().size();
+    if (num_enemies <= 2U)
+        return false;
 
-        const auto player_pos = GetPlayerPos();
-        const auto dist = GW::GetDistance(hero_living->pos, player_pos);
+    const auto spirits_in_range = AgentLivingData::AgentsInRange(GetPlayerPos(),
+                                                                 GW::Constants::Allegiance::Spirit_Pet,
+                                                                 GW::Constants::Range::Spellcast + 200.0F);
+    const auto num_sos_spirits_in_range = static_cast<uint32_t>(FoundSpirit(spirits_in_range, SOS1_AGENT_ID)) +
+                                          static_cast<uint32_t>(FoundSpirit(spirits_in_range, SOS2_AGENT_ID)) +
+                                          static_cast<uint32_t>(FoundSpirit(spirits_in_range, SOS3_AGENT_ID));
 
-        return dist < GW::Constants::Range::Spellcast;
-    };
+    if (num_enemies > 6U)
+        return num_sos_spirits_in_range < 3U;
+    if (num_enemies > 4U)
+        return num_sos_spirits_in_range < 2U;
+    return num_sos_spirits_in_range < 1U;
+}
 
-    return Helper::Hero::HeroUseSkill_Main(skill_id,
-                                           skill_class,
-                                           "SoS",
-                                           player_conditions,
-                                           hero_conditions,
-                                           wait_ms,
-                                           target_logic,
-                                           ignore_effect_agent_id,
-                                           check_for_effect);
+// The attack range of the spirits has to reach the center of the enemy group
+std::optional<GW::GamePos> GetSosPosition(const GW::GamePos &hero_pos)
+{
+    const auto enemies = GetEnemiesInAggro();
+    if (enemies.empty())
+        return std::nullopt;
+
+    auto center = AgentLivingData::ComputeCenterOfMass(enemies);
+    center.zplane = GetPlayerPos().zplane;
+
+    return Positioning::SpiritPosition(center, hero_pos, Positioning::SOS_ATTACK_RANGE);
+}
+
+SpiritPlacer &GetSpiritPlacer()
+{
+    static auto placer = SpiritPlacer{{
+        SpiritPlacer::Request{
+            .skill_id = GW::Constants::SkillID::Signet_of_Spirits,
+            .name = "SoS",
+            .is_needed = AreSpiritsNeeded,
+            .can_hero_help =
+                [](const GW::AgentLiving &hero) {
+                    return GW::GetDistance(hero.pos, GetPlayerPos()) < GW::Constants::Range::Spellcast;
+                },
+            .get_position = GetSosPosition,
+        },
+    }};
+    return placer;
 }
 } // namespace
 
@@ -105,6 +92,7 @@ DLLAPI ToolboxPlugin *ToolboxPluginInstance()
 
 void SmartSoS::SignalTerminate()
 {
+    GetSpiritPlacer().Abort();
     HelperPlugin::SignalTerminate();
 }
 
@@ -118,7 +106,10 @@ void SmartSoS::Initialize(ImGuiContext *ctx, const ImGuiAllocFns fns, const HMOD
 void SmartSoS::Update(float)
 {
     if (!ValidateData(HelperActivationConditions, true))
+    {
+        GetSpiritPlacer().Reset();
         return;
+    }
 
     const auto *party_info = GW::PartyMgr::GetPartyInfo();
     if (!party_info || party_info->heroes.size() == 0)
@@ -132,7 +123,7 @@ bool SmartSoS::HeroSmarterSkills_Main()
     if (!IsMapReady() || !IsExplorable())
         return false;
 
-    UseSosInFight();
+    GetSpiritPlacer().Update();
 
     return false;
 }

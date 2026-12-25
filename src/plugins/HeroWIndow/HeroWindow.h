@@ -15,6 +15,7 @@
 #include "DataLivings.h"
 #include "HelperPlayer.h"
 #include "HelperHero.h"
+#include "HeroScatter.h"
 
 class HeroWindow : public HelperPlugin
 {
@@ -40,6 +41,8 @@ public:
     }
     void LoadSettings(const wchar_t *folder) override;
     void SaveSettings(const wchar_t *folder) override;
+
+    void DrawSettings() override;
 
     void Draw(IDirect3DDevice9 *) override;
     void Update(float delta) override;
@@ -95,4 +98,7 @@ public:
     GW::HookEntry OnSkillActivated_Entry;
 
     bool show_debug_map = false;
+
+    HeroScatter hero_scatter;
+    bool scatter_heroes_in_fight = true;
 };

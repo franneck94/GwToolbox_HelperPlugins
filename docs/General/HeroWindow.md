@@ -29,6 +29,17 @@ Note: With pinging a target i mean pressing **ctrl+space**.
 When you ping a far away target, the hero following gets activated.  
 When you ping a close target or attack an close target, the hero following will stop.
 
+## Scatter Heroes in Fight
+
+When you start to fight, your heroes are flagged behind you with a distance of at least 200 to each other:
+
+- Backline: Heroes with BiP, SoS, Shelter or Union, and monks
+- Middle: Mesmers, necromancers, elementalists and ritualists
+- Not moved: All other professions, and heroes that you flagged yourself
+
+The positions are updated if the fight moves. The heroes are unflagged when the fight is over or the following starts.
+You can turn this off in the settings of the plugin.
+
 ## Attack
 
 All heroes target will be set to the players target.

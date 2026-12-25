@@ -147,6 +147,7 @@ void HeroWindow::SignalTerminate()
     GW::StoC::RemoveCallbacks(&MapLoaded_Entry);
     GW::StoC::RemoveCallbacks(&GenericValueTarget_Entry);
     GW::UI::RemoveUIMessageCallback(&AgentCalled_Entry);
+    hero_scatter.Release();
     HelperPlugin::SignalTerminate();
 }
 
@@ -154,12 +155,22 @@ void HeroWindow::LoadSettings(const wchar_t *folder)
 {
     HelperPlugin::LoadSettings(folder);
     LoadSetting(VAR_NAME(show_debug_map), show_debug_map);
+    LoadSetting(VAR_NAME(scatter_heroes_in_fight), scatter_heroes_in_fight);
 }
 
 void HeroWindow::SaveSettings(const wchar_t *folder)
 {
     SaveSetting(VAR_NAME(show_debug_map), show_debug_map);
+    SaveSetting(VAR_NAME(scatter_heroes_in_fight), scatter_heroes_in_fight);
     HelperPlugin::SaveSettings(folder);
+}
+
+void HeroWindow::DrawSettings()
+{
+    HelperPlugin::DrawSettings();
+    ImGui::Checkbox("Scatter heroes in fight", &scatter_heroes_in_fight);
+    ImGui::TextWrapped("BiP, SoS, ST and monk heroes stand in the backline, mesmers and other casters in the middle. "
+                       "Heroes that you flagged yourself and melee heroes are not moved.");
 }
 
 void HeroWindow::Draw(IDirect3DDevice9 *)
@@ -250,6 +261,7 @@ void HeroWindow::ResetData()
     ping_target_id = 0U;
     follow_pos = GW::GamePos{};
     following_active = false;
+    hero_scatter.Reset();
 }
 
 void HeroWindow::HeroSmarterFollow_Main()
@@ -262,6 +274,7 @@ void HeroWindow::HeroSmarterFollow_Main()
 
 void HeroWindow::HeroSmarterFlagging_Main()
 {
+    hero_scatter.Update(scatter_heroes_in_fight && IsExplorable() && !following_active);
 }
 
 /* INTERNAL FUNCTIONS FOLLOW */

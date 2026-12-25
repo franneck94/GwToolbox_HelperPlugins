@@ -37,6 +37,18 @@ void Enqueue(std::function<void()> fn)
     });
 }
 
+void EnqueueCleanup(std::function<void()> fn)
+{
+    if (!accepts_calls)
+        return;
+
+    ++num_pending_calls;
+    GW::GameThread::Enqueue([fn = std::move(fn)]() {
+        fn();
+        --num_pending_calls;
+    });
+}
+
 bool HasPendingCalls()
 {
     return num_pending_calls != 0U;

@@ -8,99 +8,53 @@
 
 #include "DataLivings.h"
 #include "Helper.h"
-#include "HelperHero.h"
+#include "HelperHeroFlags.h"
 #include "HelperMaps.h"
+#include "HelperPlayer.h"
 #include "SmartST.h"
+#include "SpiritPlacer.h"
 #include "Utils.h"
+#include "UtilsPositioning.h"
 
 #include <imgui.h>
 
 namespace
 {
-bool UseShelterInFight()
+bool IsSpiritNeeded(const GW::Constants::SkillID skill_id)
 {
-    constexpr static auto skill_id = GW::Constants::SkillID::Shelter;
-    constexpr static auto skill_class = GW::Constants::Profession::Ritualist;
-    constexpr static auto wait_ms = 1000UL;
-    constexpr static auto target_logic = Helper::Hero::TargetLogic::NO_TARGET;
-    constexpr static auto ignore_effect_agent_id = false;
-    constexpr static auto check_for_effect = false;
+    const auto num_enemies =
+        Helper::Hero::LivingEnemiesInRange(GetPlayerPos(), GW::Constants::Range::Spellcast + 200.0F).size();
 
-    auto player_conditions = []() {
-        const auto player_pos = GetPlayerPos();
-        const auto num_enemies_in_aggro_of_player =
-            AgentLivingData::NumAgentsInRange(player_pos,
-                                              GW::Constants::Allegiance::Enemy,
-                                              GW::Constants::Range::Spellcast + 200.0F);
-
-        const auto player_started_fight = num_enemies_in_aggro_of_player >= 3 && IsFighting();
-        const auto has_skill_already = PlayerHasEffect(GW::Constants::SkillID::Shelter);
-
-        return !has_skill_already && player_started_fight;
-    };
-
-    const auto hero_conditions = [](const GW::AgentLiving *hero_living) {
-        if (!hero_living)
-            return false;
-
-        const auto player_pos = GetPlayerPos();
-        const auto dist = GW::GetDistance(hero_living->pos, player_pos);
-
-        return dist < GW::Constants::Range::Spirit - 100.0F;
-    };
-
-    return Helper::Hero::HeroUseSkill_Main(skill_id,
-                                           skill_class,
-                                           "Shelter",
-                                           player_conditions,
-                                           hero_conditions,
-                                           wait_ms,
-                                           target_logic,
-                                           ignore_effect_agent_id,
-                                           check_for_effect);
+    return num_enemies >= 3 && IsFighting() && !PlayerHasEffect(skill_id);
 }
 
-bool UseUnionInFight()
+SpiritPlacer::Request CreateRequest(const GW::Constants::SkillID skill_id, const char *name)
 {
-    constexpr static auto skill_id = GW::Constants::SkillID::Union;
-    constexpr static auto skill_class = GW::Constants::Profession::Ritualist;
-    constexpr static auto wait_ms = 1000UL;
-    constexpr static auto target_logic = Helper::Hero::TargetLogic::NO_TARGET;
-    constexpr static auto ignore_effect_agent_id = false;
-    constexpr static auto check_for_effect = false;
-
-    auto player_conditions = []() {
-        const auto player_pos = GetPlayerPos();
-        const auto num_enemies_in_aggro_of_player =
-            AgentLivingData::NumAgentsInRange(player_pos,
-                                              GW::Constants::Allegiance::Enemy,
-                                              GW::Constants::Range::Spellcast + 200.0F);
-
-        const auto player_started_fight = num_enemies_in_aggro_of_player >= 3 && IsFighting();
-        const auto has_skill_already = PlayerHasEffect(GW::Constants::SkillID::Union);
-
-        return !has_skill_already && player_started_fight;
+    return SpiritPlacer::Request{
+        .skill_id = skill_id,
+        .name = name,
+        .is_needed = [skill_id]() { return IsSpiritNeeded(skill_id); },
+        .can_hero_help =
+            [](const GW::AgentLiving &hero) {
+                return GW::GetDistance(hero.pos, GetPlayerPos()) < GW::Constants::Range::Spirit - 100.0F;
+            },
+        // Everyone within spellcast range + 500 of the player should be inside the spirit range
+        .get_position =
+            [](const GW::GamePos &hero_pos) {
+                return Positioning::SpiritPosition(GetPlayerPos(),
+                                                   hero_pos,
+                                                   Positioning::MAX_PROTECTION_SPIRIT_DISTANCE);
+            },
     };
+}
 
-    const auto hero_conditions = [](const GW::AgentLiving *hero_living) {
-        if (!hero_living)
-            return false;
-
-        const auto player_pos = GetPlayerPos();
-        const auto dist = GW::GetDistance(hero_living->pos, player_pos);
-
-        return dist < GW::Constants::Range::Spirit - 100.0F;
-    };
-
-    return Helper::Hero::HeroUseSkill_Main(skill_id,
-                                           skill_class,
-                                           "Union",
-                                           player_conditions,
-                                           hero_conditions,
-                                           wait_ms,
-                                           target_logic,
-                                           ignore_effect_agent_id,
-                                           check_for_effect);
+SpiritPlacer &GetSpiritPlacer()
+{
+    static auto placer = SpiritPlacer{{
+        CreateRequest(GW::Constants::SkillID::Shelter, "Shelter"),
+        CreateRequest(GW::Constants::SkillID::Union, "Union"),
+    }};
+    return placer;
 }
 } // namespace
 
@@ -112,6 +66,7 @@ DLLAPI ToolboxPlugin *ToolboxPluginInstance()
 
 void SmartST::SignalTerminate()
 {
+    GetSpiritPlacer().Abort();
     HelperPlugin::SignalTerminate();
 }
 
@@ -125,7 +80,10 @@ void SmartST::Initialize(ImGuiContext *ctx, const ImGuiAllocFns fns, const HMODU
 void SmartST::Update(float)
 {
     if (!ValidateData(HelperActivationConditions, true))
+    {
+        GetSpiritPlacer().Reset();
         return;
+    }
 
     const auto *party_info = GW::PartyMgr::GetPartyInfo();
     if (!party_info || party_info->heroes.size() == 0)
@@ -139,8 +97,7 @@ bool SmartST::HeroSmarterSkills_Main()
     if (!IsMapReady() || !IsExplorable())
         return false;
 
-    UseShelterInFight();
-    UseUnionInFight();
+    GetSpiritPlacer().Update();
 
     return false;
 }

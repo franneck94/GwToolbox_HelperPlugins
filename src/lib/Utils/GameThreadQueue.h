@@ -16,5 +16,9 @@ void Stop();
 
 void Enqueue(std::function<void()> fn);
 
+// Runs even if Stop was called in the meantime, to revert changes (e.g. hero flags) while the plugin gets unloaded.
+// Has to be called before Stop
+void EnqueueCleanup(std::function<void()> fn);
+
 bool HasPendingCalls();
 } // namespace GameThreadQueue
