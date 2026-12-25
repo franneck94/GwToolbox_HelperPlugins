@@ -1,4 +1,4 @@
-# Plugins for GWToolbox v1.1.1
+# Changelog
 
 Refer to the [documentation](https://franneck94.github.io/GwToolbox_HelperPlugins/).
 
@@ -8,7 +8,26 @@ Refer to the [documentation](https://franneck94.github.io/GwToolbox_HelperPlugin
 - UW Helper: Ranger, Mesmer, Emo and DB
 - Hero Window, Hero Smart Skills
 
-## Smart Hero Skills (This is really helpful for GWAMM'ing)
+## 2.0.0
+
+- New plugin Smart Dagger: Blocks key presses of dagger attacks that cannot follow the last attack on your target (#22)
+- Hero Window: Scatters the heroes in fights, can be turned off in the settings (#21)
+- Smart SoS: The hero walks close enough to the enemies, such that the spirits reach the center of the group (#20)
+- Smart ST: The hero walks close enough to you, such that the party is inside the spirit range (#15)
+- Smart Splinter: Heroes do not cast it twice at the same time anymore (#10)
+- Smart Splinter: While you have splinter weapon and at least 15% health, the weapon spells of your heroes are disabled, can be turned off in the settings (#10)
+- Smart SoS and Smart ST: Dead enemies are not counted anymore
+- Works with GWToolbox 8.34 (GWCA 4.8.10). The plugins only work with the GWToolbox release they were built for
+- Fixed game freeze when closing GWToolbox (`/tb close`) or unloading a plugin
+- Fixed that unloading one plugin stopped GWToolbox and all other plugins
+- Fixed crashes due to callbacks that were still active after a plugin was unloaded
+- Fixed crash when using `/tb` without arguments
+- Hero Window: Does not send the unflag command every frame anymore while an enemy is targeted
+- Smart Chat Commands: `/use` and `/dhuum` are working again
+- Settings are now stored as JSON, old ini settings are still loaded
+- Dont run the Update function of the hero helpers, if no heros are in the party
+
+## 1.1.0 - 1.0.0
 
 - Hero Window:
   - Heros will follow the player with smart flagging and a maximal fall-back uptime, when following activated or player pings distant target
@@ -39,15 +58,3 @@ Refer to the [documentation](https://franneck94.github.io/GwToolbox_HelperPlugin
   - Blocks dagger attacks that cannot follow the last attack on your target, e.g. a dual attack without an off-hand attack
 
 Note: For a full list of hexes, conditions and skills to rupt look into the documentation
-
-## Changes compared to last release (1.1.0)
-
-- Works with GWToolbox 8.34 (GWCA 4.8.10). The plugins only work with the GWToolbox release they were built for
-- Fixed game freeze when closing GWToolbox (`/tb close`) or unloading a plugin
-- Fixed that unloading one plugin stopped GWToolbox and all other plugins
-- Fixed crashes due to callbacks that were still active after a plugin was unloaded
-- Fixed crash when using `/tb` without arguments
-- Hero Window: Does not send the unflag command every frame anymore while an enemy is targeted
-- Smart Chat Commands: `/use` and `/dhuum` are working again
-- Settings are now stored as JSON, old ini settings are still loaded
-- Dont run the Update function of the hero helpers, if no heros are in the party
