@@ -1,14 +1,12 @@
 #include "stl_includes.h"
 
 #include <GWCA/Constants/Constants.h>
-#include <GWCA/GWCA.h>
 #include <GWCA/GameEntities/Agent.h>
 #include <GWCA/GameEntities/Hero.h>
 #include <GWCA/GameEntities/Map.h>
 #include <GWCA/GameEntities/Party.h>
 #include <GWCA/Managers/AgentMgr.h>
 #include <GWCA/Managers/PartyMgr.h>
-#include <GWCA/Utilities/Hooker.h>
 
 #include "Helper.h"
 #include "HelperAgents.h"
@@ -51,7 +49,10 @@ bool UseBipOnPlayer()
             return false;
 
         const auto primary = GetPrimaryClass();
-        const auto [enrgy_treshold_abs, enrgy_treshold_perc] = energy_class_map.at(primary);
+        const auto it = energy_class_map.find(primary);
+        if (it == energy_class_map.end())
+            return false;
+        const auto [enrgy_treshold_abs, enrgy_treshold_perc] = it->second;
         const auto [energy, _, energy_perc] = GetEnergyData();
         if (energy_perc > enrgy_treshold_perc && energy > enrgy_treshold_abs)
             return false;
@@ -91,28 +92,12 @@ DLLAPI ToolboxPlugin *ToolboxPluginInstance()
 
 void SmartBip::SignalTerminate()
 {
-    ToolboxUIPlugin::SignalTerminate();
-    GW::DisableHooks();
-}
-
-bool SmartBip::CanTerminate()
-{
-    return GW::Hook::GetInHookCount() == 0;
-}
-
-void SmartBip::Terminate()
-{
-    ToolboxPlugin::Terminate();
+    HelperPlugin::SignalTerminate();
 }
 
 void SmartBip::Initialize(ImGuiContext *ctx, const ImGuiAllocFns fns, const HMODULE toolbox_dll)
 {
-    ToolboxUIPlugin::Initialize(ctx, fns, toolbox_dll);
-    if (!GW::Initialize())
-    {
-        GW::Terminate();
-        return;
-    }
+    HelperPlugin::Initialize(ctx, fns, toolbox_dll);
 
     GW::Chat::WriteChat(GW::Chat::CHANNEL_GWCA1, L"Initialized", L"SmartBip");
 }

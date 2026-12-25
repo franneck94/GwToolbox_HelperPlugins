@@ -17,6 +17,7 @@
 #include "Helper.h"
 #include "HelperAgents.h"
 #include "HelperPlayer.h"
+#include "GameThreadQueue.h"
 #include "Utils.h"
 
 namespace
@@ -167,7 +168,7 @@ void ChangeTarget(const uint32_t target_id)
     if (!target_id || !GW::Agents::GetAgentByID(target_id))
         return;
 
-    GW::GameThread::Enqueue([&, target_id] { GW::Agents::ChangeTarget(target_id); });
+    GameThreadQueue::Enqueue([target_id] { GW::Agents::ChangeTarget(target_id); });
 }
 
 bool HasBuff(const GW::Constants::SkillID buff_skill_id)
@@ -201,7 +202,8 @@ bool CastEffectIfNotAvailable(const DataSkill &skill_data)
     if (!has_bond && bond_avail)
     {
         const auto player_id = GW::Agents::GetObservingId();
-        GW::GameThread::Enqueue([&]() { GW::SkillbarMgr::UseSkill(skill_data.idx, player_id); });
+        GameThreadQueue::Enqueue(
+            [skill_idx = skill_data.idx, player_id]() { GW::SkillbarMgr::UseSkill(skill_idx, player_id); });
         return true;
     }
 
@@ -214,7 +216,8 @@ bool CastEffect(const DataSkill &skill_data)
     if (skill_data.CanBeCasted(player_energy))
     {
         const auto player_id = GW::Agents::GetObservingId();
-        GW::GameThread::Enqueue([&]() { GW::SkillbarMgr::UseSkill(skill_data.idx, player_id); });
+        GameThreadQueue::Enqueue(
+            [skill_idx = skill_data.idx, player_id]() { GW::SkillbarMgr::UseSkill(skill_idx, player_id); });
         return true;
     }
 

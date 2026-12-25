@@ -3,14 +3,12 @@
 #include <GWCA/Constants/Constants.h>
 #include <GWCA/Constants/Maps.h>
 #include <GWCA/Constants/Skills.h>
-#include <GWCA/GWCA.h>
 #include <GWCA/GameContainers/GamePos.h>
 #include <GWCA/GameEntities/Agent.h>
 #include <GWCA/GameEntities/Map.h>
 #include <GWCA/GameEntities/Player.h>
 #include <GWCA/Managers/PartyMgr.h>
 #include <GWCA/Managers/SkillbarMgr.h>
-#include <GWCA/Utilities/Hooker.h>
 
 #include "ActionsBase.h"
 #include "ActionsUw.h"
@@ -221,12 +219,7 @@ DLLAPI ToolboxPlugin *ToolboxPluginInstance()
 
 void UwMesmer::Initialize(ImGuiContext *ctx, const ImGuiAllocFns fns, const HMODULE toolbox_dll)
 {
-    ToolboxUIPlugin::Initialize(ctx, fns, toolbox_dll);
-    if (!GW::Initialize())
-    {
-        GW::Terminate();
-        return;
-    }
+    HelperPlugin::Initialize(ctx, fns, toolbox_dll);
 
     skillbar.Initialize();
     uw_metadata.Initialize();
@@ -236,21 +229,9 @@ void UwMesmer::Initialize(ImGuiContext *ctx, const ImGuiAllocFns fns, const HMOD
 
 void UwMesmer::SignalTerminate()
 {
-    ToolboxUIPlugin::SignalTerminate();
-    GW::DisableHooks();
-}
-
-bool UwMesmer::CanTerminate()
-{
-    return GW::Hook::GetInHookCount() == 0;
-}
-
-void UwMesmer::Terminate()
-{
-    ToolboxPlugin::Terminate();
-    GW::StoC::RemoveCallbacks(&uw_metadata.MapLoaded_Entry);
-    GW::StoC::RemoveCallbacks(&uw_metadata.SendChat_Entry);
-    GW::StoC::RemoveCallbacks(&uw_metadata.ObjectiveDone_Entry);
+    uw_metadata.Terminate();
+    skillbar.Terminate();
+    HelperPlugin::SignalTerminate();
 }
 
 void UwMesmer::DrawSplittedAgents(std::vector<GW::AgentLiving *> livings, const ImVec4 color, std::string_view label)

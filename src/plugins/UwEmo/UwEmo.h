@@ -2,7 +2,8 @@
 
 #include "stl_includes.h"
 
-#include <ToolboxUIPlugin.h>
+#include "HelperPlugin.h"
+
 #include <IconsFontAwesome5.h>
 
 #include <GWCA/GameEntities/Agent.h>
@@ -21,7 +22,6 @@
 #include "UtilsGui.h"
 #include "UwMetadata.h"
 
-#include <SimpleIni.h>
 #include <imgui.h>
 
 class EmoRoutine : public EmoActionABC
@@ -37,6 +37,7 @@ public:
     void Update() override;
 
     void Initialize();
+    void Terminate();
 
 private:
     bool PauseRoutine() noexcept override;
@@ -77,7 +78,7 @@ private:
     bool party_data_valid = false;
 };
 
-class UwEmo : public ToolboxUIPlugin
+class UwEmo : public HelperPlugin
 {
 public:
     UwEmo();
@@ -95,8 +96,6 @@ public:
 
     void Initialize(ImGuiContext *, ImGuiAllocFns, HMODULE) override;
     void SignalTerminate() override;
-    bool CanTerminate();
-    void Terminate();
 
     void Draw(IDirect3DDevice9 *pDevice) override;
     void DrawSettings() override;

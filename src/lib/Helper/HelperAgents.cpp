@@ -16,6 +16,7 @@
 #include "ActionsBase.h"
 #include "HelperPlayer.h"
 #include "DataSkill.h"
+#include "GameThreadQueue.h"
 #include "Helper.h"
 #include "HelperMaps.h"
 
@@ -166,7 +167,7 @@ bool CastBondIfNotAvailable(const DataSkill &skill_data, const uint32_t target_i
 
     if (!has_bond && bond_avail)
     {
-        GW::GameThread::Enqueue([skill_idx, target_id]() { GW::SkillbarMgr::UseSkill(skill_idx, target_id); });
+        GameThreadQueue::Enqueue([skill_idx, target_id]() { GW::SkillbarMgr::UseSkill(skill_idx, target_id); });
         return true;
     }
 

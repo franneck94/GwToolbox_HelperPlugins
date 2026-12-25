@@ -2,11 +2,9 @@
 
 #include <GWCA/Context/ItemContext.h>
 #include <GWCA/Context/WorldContext.h>
-#include <GWCA/GWCA.h>
 #include <GWCA/Managers/AgentMgr.h>
 #include <GWCA/Managers/ChatMgr.h>
 #include <GWCA/Managers/GameThreadMgr.h>
-#include <GWCA/Utilities/Hooker.h>
 
 #include "HelperAgents.h"
 #include "HelperItems.h"
@@ -25,6 +23,9 @@ static SmartCommands::DhuumUseSkill dhuum_useskill;
 static SmartCommands::UseSkill useskill;
 
 static UwMetadata uw_metadata;
+
+static GW::HookEntry use_command_entry;
+static GW::HookEntry dhuum_command_entry;
 }; // namespace
 
 DLLAPI ToolboxPlugin *ToolboxPluginInstance()
@@ -35,15 +36,10 @@ DLLAPI ToolboxPlugin *ToolboxPluginInstance()
 
 void SmartCommands::Initialize(ImGuiContext *ctx, const ImGuiAllocFns fns, const HMODULE toolbox_dll)
 {
-    ToolboxUIPlugin::Initialize(ctx, fns, toolbox_dll);
-    if (!GW::Initialize())
-    {
-        GW::Terminate();
-        return;
-    }
+    HelperPlugin::Initialize(ctx, fns, toolbox_dll);
 
-    // GW::Chat::CreateCommand(L"use", SmartCommands::CmdUseSkill);
-    // GW::Chat::CreateCommand(L"dhuum", SmartCommands::CmdDhuumUseSkill);
+    GW::Chat::CreateCommand(&use_command_entry, L"use", SmartCommands::CmdUseSkill);
+    GW::Chat::CreateCommand(&dhuum_command_entry, L"dhuum", SmartCommands::CmdDhuumUseSkill);
     uw_metadata.Initialize();
 
     WriteChat(GW::Chat::CHANNEL_GWCA1, L"Initialized", L"SmartCommands");
@@ -51,20 +47,10 @@ void SmartCommands::Initialize(ImGuiContext *ctx, const ImGuiAllocFns fns, const
 
 void SmartCommands::SignalTerminate()
 {
-    ToolboxUIPlugin::SignalTerminate();
-    GW::DisableHooks();
-}
-
-bool SmartCommands::CanTerminate()
-{
-    return GW::Hook::GetInHookCount() == 0;
-}
-
-void SmartCommands::Terminate()
-{
-    ToolboxPlugin::Terminate();
-    // GW::Chat::DeleteCommand(L"use");
-    // GW::Chat::DeleteCommand(L"dhuum");
+    GW::Chat::DeleteCommand(&use_command_entry, L"use");
+    GW::Chat::DeleteCommand(&dhuum_command_entry, L"dhuum");
+    uw_metadata.Terminate();
+    HelperPlugin::SignalTerminate();
 }
 
 void SmartCommands::Update(float)

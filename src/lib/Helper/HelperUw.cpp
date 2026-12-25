@@ -75,8 +75,8 @@ uint32_t GetEmoId()
         if (!living)
             continue;
 
-        if (living->primary == static_cast<uint8_t>(GW::Constants::Profession::Elementalist) &&
-            living->secondary == static_cast<uint8_t>(GW::Constants::Profession::Monk))
+        if (living->primary == GW::Constants::ProfessionByte::Elementalist &&
+            living->secondary == GW::Constants::ProfessionByte::Monk)
         {
             return agent->agent_id;
         }
@@ -105,13 +105,13 @@ uint32_t GetDhuumBitchId()
 
         if (party_size <= 6)
         {
-            if (living->secondary == static_cast<uint8_t>(GW::Constants::Profession::Ranger))
+            if (living->secondary == GW::Constants::ProfessionByte::Ranger)
                 return agent->agent_id;
         }
         else
         {
-            if (living->primary == static_cast<uint8_t>(GW::Constants::Profession::Ritualist) &&
-                living->secondary == static_cast<uint8_t>(GW::Constants::Profession::Ranger))
+            if (living->primary == GW::Constants::ProfessionByte::Ritualist &&
+                living->secondary == GW::Constants::ProfessionByte::Ranger)
                 return agent->agent_id;
         }
     }
@@ -268,8 +268,8 @@ bool TankIsFullteamLT()
     if (!lt_living)
         return false;
 
-    if (lt_living->primary == static_cast<uint8_t>(GW::Constants::Profession::Mesmer) &&
-        lt_living->secondary == static_cast<uint8_t>(GW::Constants::Profession::Assassin))
+    if (lt_living->primary == GW::Constants::ProfessionByte::Mesmer &&
+        lt_living->secondary == GW::Constants::ProfessionByte::Assassin)
         return true;
 
     return false;
@@ -289,8 +289,8 @@ bool TankIsSoloLT()
     if (!lt_living)
         return false;
 
-    if (lt_living->primary == static_cast<uint8_t>(GW::Constants::Profession::Mesmer) &&
-        lt_living->secondary == static_cast<uint8_t>(GW::Constants::Profession::Elementalist))
+    if (lt_living->primary == GW::Constants::ProfessionByte::Mesmer &&
+        lt_living->secondary == GW::Constants::ProfessionByte::Elementalist)
         return true;
 
     return false;

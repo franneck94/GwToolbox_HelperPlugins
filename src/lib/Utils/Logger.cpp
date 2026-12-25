@@ -2,9 +2,9 @@
 
 #include <GWCA/GameContainers/Array.h>
 #include <GWCA/Managers/ChatMgr.h>
-#include <GWCA/Managers/GameThreadMgr.h>
 #include <GWCA/Utilities/Debug.h>
 
+#include <GameThreadQueue.h>
 #include <Logger.h>
 #include <Utils.h>
 
@@ -120,14 +120,9 @@ static void _chatlog(LogType log_type, const wchar_t *message)
         color = HELPERBOX_INFO_COL;
         break;
     }
-    size_t len = 5 + wcslen(HELPERBOX_SENDER) + 4 + 13 + wcslen(message) + 4 + 1;
-    wchar_t *to_send = new wchar_t[len];
-    swprintf(to_send, len - 1, L"<a=1>%s</a><c=#%6X>: %s</c>", HELPERBOX_SENDER, color, message);
+    const auto to_send = std::format(L"<a=1>{}</a><c=#{:06X}>: {}</c>", HELPERBOX_SENDER, color, message);
 
-    GW::GameThread::Enqueue([to_send]() {
-        GW::Chat::WriteChat(HELPERBOX_CHAN, to_send, nullptr);
-        delete[] to_send;
-    });
+    GameThreadQueue::Enqueue([to_send]() { GW::Chat::WriteChat(HELPERBOX_CHAN, to_send.c_str(), nullptr); });
 
     Log::LogW(L"[HB++] %s\n", message);
 }
@@ -136,7 +131,7 @@ static void _vchatlog(LogType log_type, const char *format, va_list argv)
 {
     char buf1[512];
     vsnprintf(buf1, 512, format, argv);
-    std::wstring sbuf2 = std::wstring(buf1, buf1 + 512);
+    std::wstring sbuf2 = std::wstring(buf1, buf1 + strlen(buf1));
 
     _chatlog(log_type, sbuf2.c_str());
 }

@@ -5,7 +5,6 @@
 #include <GWCA/Constants/Skills.h>
 #include <GWCA/Context/ItemContext.h>
 #include <GWCA/Context/WorldContext.h>
-#include <GWCA/GWCA.h>
 #include <GWCA/GameContainers/GamePos.h>
 #include <GWCA/GameEntities/Agent.h>
 #include <GWCA/GameEntities/Map.h>
@@ -13,7 +12,6 @@
 #include <GWCA/GameEntities/Player.h>
 #include <GWCA/Managers/ChatMgr.h>
 #include <GWCA/Managers/PartyMgr.h>
-#include <GWCA/Utilities/Hooker.h>
 
 #include "ActionsBase.h"
 #include "ActionsUw.h"
@@ -29,7 +27,6 @@
 #include "UtilsGui.h"
 #include "UtilsMath.h"
 
-#include <SimpleIni.h>
 #include <imgui.h>
 
 #include "UwDhuumBitch.h"
@@ -58,12 +55,7 @@ DLLAPI ToolboxPlugin *ToolboxPluginInstance()
 
 void UwDhuumBitch::Initialize(ImGuiContext *ctx, const ImGuiAllocFns fns, const HMODULE toolbox_dll)
 {
-    ToolboxUIPlugin::Initialize(ctx, fns, toolbox_dll);
-    if (!GW::Initialize())
-    {
-        GW::Terminate();
-        return;
-    }
+    HelperPlugin::Initialize(ctx, fns, toolbox_dll);
 
     uw_metadata.Initialize();
 
@@ -72,39 +64,25 @@ void UwDhuumBitch::Initialize(ImGuiContext *ctx, const ImGuiAllocFns fns, const 
 
 void UwDhuumBitch::SignalTerminate()
 {
-    ToolboxUIPlugin::SignalTerminate();
-    GW::DisableHooks();
-}
-
-bool UwDhuumBitch::CanTerminate()
-{
-    return GW::Hook::GetInHookCount() == 0;
-}
-
-void UwDhuumBitch::Terminate()
-{
-    ToolboxPlugin::Terminate();
-    GW::StoC::RemoveCallbacks(&uw_metadata.MapLoaded_Entry);
-    GW::StoC::RemoveCallbacks(&uw_metadata.SendChat_Entry);
-    GW::StoC::RemoveCallbacks(&uw_metadata.ObjectiveDone_Entry);
+    uw_metadata.Terminate();
+    HelperPlugin::SignalTerminate();
 }
 
 void UwDhuumBitch::LoadSettings(const wchar_t *folder)
 {
-    ToolboxUIPlugin::LoadSettings(folder);
-    show_debug_map = ini.GetBoolValue(Name(), VAR_NAME(show_debug_map), show_debug_map);
+    HelperPlugin::LoadSettings(folder);
+    LoadSetting(VAR_NAME(show_debug_map), show_debug_map);
 }
 
 void UwDhuumBitch::SaveSettings(const wchar_t *folder)
 {
-    ToolboxUIPlugin::SaveSettings(folder);
-    ini.SetBoolValue(Name(), VAR_NAME(show_debug_map), show_debug_map);
-    PLUGIN_ASSERT(ini.SaveFile(GetSettingFile(folder).c_str()) == SI_OK);
+    SaveSetting(VAR_NAME(show_debug_map), show_debug_map);
+    HelperPlugin::SaveSettings(folder);
 }
 
 void UwDhuumBitch::DrawSettings()
 {
-    ToolboxUIPlugin::DrawSettings();
+    HelperPlugin::DrawSettings();
 
     const auto width = ImGui::GetWindowWidth();
     ImGui::Text("Show Debug Map:");

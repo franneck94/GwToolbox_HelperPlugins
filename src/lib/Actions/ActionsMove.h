@@ -92,6 +92,11 @@ public:
                             ++move_idx;
                     }
                 }
+                else
+                {
+                    // Not adjusted any further, would loop forever
+                    break;
+                }
             }
             else
             {

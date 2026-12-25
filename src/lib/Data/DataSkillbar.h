@@ -25,6 +25,11 @@ public:
             [this](GW::HookStatus *, GW::Packet::StoC::MapLoaded *) -> void { reset = IsExplorableInstance(); });
     }
 
+    void Terminate()
+    {
+        GW::StoC::RemoveCallbacks(&MapLoaded_Entry);
+    }
+
     bool ValidateData()
     {
         const auto skillbar_ = GW::SkillbarMgr::GetPlayerSkillbar();

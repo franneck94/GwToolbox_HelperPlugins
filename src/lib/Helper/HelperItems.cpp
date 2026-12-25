@@ -10,6 +10,7 @@
 #include <GWCA/Managers/ItemMgr.h>
 #include <GWCA/Managers/UIMgr.h>
 
+#include "GameThreadQueue.h"
 #include "Helper.h"
 
 #include "HelperItems.h"
@@ -218,6 +219,8 @@ GW::WeaponSet *GetActiveWeaponSet()
 std::pair<GW::WeaponSet *, uint32_t> GetFirstRangeWeaponSet()
 {
     const auto sets = GetWeaponSets();
+    if (!sets)
+        return std::make_pair(nullptr, 0);
 
     for (size_t i = 0; i < 4; ++i)
     {
@@ -231,6 +234,8 @@ std::pair<GW::WeaponSet *, uint32_t> GetFirstRangeWeaponSet()
 std::pair<GW::WeaponSet *, uint32_t> GetFirstMeleeWeaponSet()
 {
     const auto sets = GetWeaponSets();
+    if (!sets)
+        return std::make_pair(nullptr, 0);
 
     for (size_t i = 0; i < 4; ++i)
     {
@@ -289,13 +294,15 @@ bool UseWeaponSlot(const uint32_t slot_idx)
     }
     }
 
-    GW::GameThread::Enqueue([&]() { GW::UI::Keypress(action); });
+    GameThreadQueue::Enqueue([action]() { GW::UI::Keypress(action); });
     return true;
 }
 
 bool SwapToMeleeSet()
 {
     const auto *active_set = GetActiveWeaponSet();
+    if (!active_set)
+        return false;
     if (WeaponSetIsMelee(*active_set))
         return true;
 
@@ -312,6 +319,8 @@ bool SwapToMeleeSet()
 bool SwapToRangeSet()
 {
     const auto *active_set = GetActiveWeaponSet();
+    if (!active_set)
+        return false;
     if (WeaponSetIsRange(*active_set))
         return true;
 

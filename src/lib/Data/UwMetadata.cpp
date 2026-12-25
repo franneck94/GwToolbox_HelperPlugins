@@ -32,3 +32,10 @@ void UwMetadata::Initialize()
         &ObjectiveDone_Entry,
         [this](GW::HookStatus *, GW::Packet::StoC::ObjectiveDone *) { ++num_finished_objectives; });
 }
+
+void UwMetadata::Terminate()
+{
+    GW::StoC::RemoveCallbacks(&SendChat_Entry);
+    GW::StoC::RemoveCallbacks(&MapLoaded_Entry);
+    GW::StoC::RemoveCallbacks(&ObjectiveDone_Entry);
+}

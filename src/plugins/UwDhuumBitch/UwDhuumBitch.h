@@ -2,7 +2,8 @@
 
 #include "stl_includes.h"
 
-#include <ToolboxUIPlugin.h>
+#include "HelperPlugin.h"
+
 #include <IconsFontAwesome5.h>
 
 #include <GWCA/Packets/StoC.h>
@@ -17,7 +18,6 @@
 #include "UtilsGui.h"
 #include "UwMetadata.h"
 
-#include <SimpleIni.h>
 #include <imgui.h>
 
 class DbRoutine : public DbActionABC
@@ -44,7 +44,7 @@ public:
     uint32_t num_finished_objectives = 0U;
 };
 
-class UwDhuumBitch : public ToolboxUIPlugin
+class UwDhuumBitch : public HelperPlugin
 {
 public:
     UwDhuumBitch();
@@ -62,8 +62,6 @@ public:
 
     void Initialize(ImGuiContext *, ImGuiAllocFns, HMODULE) override;
     void SignalTerminate() override;
-    bool CanTerminate();
-    void Terminate();
 
     void Draw(IDirect3DDevice9 *pDevice) override;
     void DrawSettings() override;

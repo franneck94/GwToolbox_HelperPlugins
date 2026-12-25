@@ -2,7 +2,8 @@
 
 #include "stl_includes.h"
 
-#include <ToolboxUIPlugin.h>
+#include "HelperPlugin.h"
+
 #include <IconsFontAwesome5.h>
 
 #include <GWCA/GameEntities/Skill.h>
@@ -11,7 +12,7 @@
 #include "Utils.h"
 #include "UwMetadata.h"
 
-class SmartCommands : public ToolboxUIPlugin
+class SmartCommands : public HelperPlugin
 {
 public:
     SmartCommands() {};
@@ -53,8 +54,6 @@ public:
 
     void Initialize(ImGuiContext *, ImGuiAllocFns, HMODULE) override;
     void SignalTerminate() override;
-    bool CanTerminate() override;
-    void Terminate() override;
 
     void Draw(IDirect3DDevice9 *) override {};
     bool HasSettings() const override

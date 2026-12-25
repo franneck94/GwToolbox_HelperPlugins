@@ -1,12 +1,10 @@
 #include "stl_includes.h"
 
 #include <GWCA/Constants/Constants.h>
-#include <GWCA/GWCA.h>
 #include <GWCA/GameEntities/Agent.h>
 #include <GWCA/GameEntities/Party.h>
 #include <GWCA/Managers/AgentMgr.h>
 #include <GWCA/Managers/PartyMgr.h>
-#include <GWCA/Utilities/Hooker.h>
 
 #include "DataLivings.h"
 #include "Helper.h"
@@ -70,28 +68,13 @@ DLLAPI ToolboxPlugin *ToolboxPluginInstance()
 
 void SmartSplinter::SignalTerminate()
 {
-    ToolboxUIPlugin::SignalTerminate();
-    GW::DisableHooks();
-}
-
-bool SmartSplinter::CanTerminate()
-{
-    return GW::Hook::GetInHookCount() == 0;
-}
-
-void SmartSplinter::Terminate()
-{
-    ToolboxPlugin::Terminate();
+    HelperPlugin::SignalTerminate();
 }
 
 void SmartSplinter::Initialize(ImGuiContext *ctx, const ImGuiAllocFns fns, const HMODULE toolbox_dll)
 {
-    ToolboxUIPlugin::Initialize(ctx, fns, toolbox_dll);
-    if (!GW::Initialize())
-    {
-        GW::Terminate();
-        return;
-    }
+    HelperPlugin::Initialize(ctx, fns, toolbox_dll);
+
     GW::Chat::WriteChat(GW::Chat::CHANNEL_GWCA1, L"Initialized", L"SmartSplinter");
 }
 

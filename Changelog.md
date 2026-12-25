@@ -34,12 +34,14 @@ Refer to the [documentation](https://franneck94.github.io/GwToolbox_HelperPlugin
 
 Note: For a full list of hexes, conditions and skills to rupt look into the documentation
 
-## New feature compared to last release (1.1.0)
+## Changes compared to last release (1.1.0)
 
+- Works with GWToolbox 8.34 (GWCA 4.8.10). The plugins only work with the GWToolbox release they were built for
+- Fixed game freeze when closing GWToolbox (`/tb close`) or unloading a plugin
+- Fixed that unloading one plugin stopped GWToolbox and all other plugins
+- Fixed crashes due to callbacks that were still active after a plugin was unloaded
+- Fixed crash when using `/tb` without arguments
+- Hero Window: Does not send the unflag command every frame anymore while an enemy is targeted
+- Smart Chat Commands: `/use` and `/dhuum` are working again
+- Settings are now stored as JSON, old ini settings are still loaded
 - Dont run the Update function of the hero helpers, if no heros are in the party
-
-## Known Issues
-
-- /tb close - does not work with the plugins...
-- If any plugin is unloaded, the others might stop work until you restart the game or reload the other plugins
-- *Sometimes* unloaded a plugin leads to game freeze

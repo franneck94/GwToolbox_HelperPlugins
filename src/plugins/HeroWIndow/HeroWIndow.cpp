@@ -4,7 +4,6 @@
 #include <GWCA/Constants/Maps.h>
 #include <GWCA/Context/GameContext.h>
 #include <GWCA/Context/WorldContext.h>
-#include <GWCA/GWCA.h>
 #include <GWCA/GameEntities/Agent.h>
 #include <GWCA/GameEntities/Hero.h>
 #include <GWCA/GameEntities/Map.h>
@@ -14,11 +13,10 @@
 #include <GWCA/Managers/PartyMgr.h>
 #include <GWCA/Managers/StoCMgr.h>
 #include <GWCA/Managers/UIMgr.h>
-#include <GWCA/Utilities/Hooker.h>
 
 #include "ActionTypes.h"
 #include "ActionsBase.h"
-#include "Defines.h"
+#include "GameThreadQueue.h"
 #include "Helper.h"
 #include "HelperAgents.h"
 #include "HelperHero.h"
@@ -104,6 +102,10 @@ void OnEnemyInteract(GW::HookStatus *, GW::UI::UIMessage, void *wparam, void *)
     if (!packet || !packet->agent_id)
         return;
 
+    // The message is also used to call e.g. the morale or who the player is following
+    if (packet->call_type != GW::CallTargetType::AttackingOrTargetting)
+        return;
+
     PingLogic(packet->agent_id);
 }
 
@@ -123,9 +125,9 @@ DLLAPI ToolboxPlugin *ToolboxPluginInstance()
 
 void HeroWindow::Initialize(ImGuiContext *ctx, const ImGuiAllocFns fns, const HMODULE toolbox_dll)
 {
-    ToolboxUIPlugin::Initialize(ctx, fns, toolbox_dll);
+    HelperPlugin::Initialize(ctx, fns, toolbox_dll);
 
-    GW::UI::RegisterUIMessageCallback(&AgentCalled_Entry, GW::UI::UIMessage::kSendCallTarget, OnEnemyInteract); // TODO
+    GW::UI::RegisterUIMessageCallback(&AgentCalled_Entry, GW::UI::UIMessage::kSendCallTarget, OnEnemyInteract);
 
     GW::StoC::RegisterPacketCallback<GW::Packet::StoC::GenericValue>(
         &GenericValueTarget_Entry,
@@ -142,34 +144,22 @@ void HeroWindow::Initialize(ImGuiContext *ctx, const ImGuiAllocFns fns, const HM
 
 void HeroWindow::SignalTerminate()
 {
-    ToolboxUIPlugin::SignalTerminate();
-    GW::DisableHooks();
-}
-
-bool HeroWindow::CanTerminate()
-{
-    return GW::Hook::GetInHookCount() == 0;
-}
-
-void HeroWindow::Terminate()
-{
-    ToolboxPlugin::Terminate();
     GW::StoC::RemoveCallbacks(&MapLoaded_Entry);
     GW::StoC::RemoveCallbacks(&GenericValueTarget_Entry);
     GW::UI::RemoveUIMessageCallback(&AgentCalled_Entry);
+    HelperPlugin::SignalTerminate();
 }
 
 void HeroWindow::LoadSettings(const wchar_t *folder)
 {
-    ToolboxUIPlugin::LoadSettings(folder);
-    show_debug_map = ini.GetBoolValue(Name(), VAR_NAME(show_debug_map), show_debug_map);
+    HelperPlugin::LoadSettings(folder);
+    LoadSetting(VAR_NAME(show_debug_map), show_debug_map);
 }
 
 void HeroWindow::SaveSettings(const wchar_t *folder)
 {
-    ToolboxUIPlugin::SaveSettings(folder);
-    ini.SetBoolValue(Name(), VAR_NAME(show_debug_map), show_debug_map);
-    PLUGIN_ASSERT(ini.SaveFile(GetSettingFile(folder).c_str()) == SI_OK);
+    SaveSetting(VAR_NAME(show_debug_map), show_debug_map);
+    HelperPlugin::SaveSettings(folder);
 }
 
 void HeroWindow::Draw(IDirect3DDevice9 *)
@@ -186,8 +176,6 @@ void HeroWindow::Draw(IDirect3DDevice9 *)
     {
         const auto width = ImGui::GetWindowWidth();
         const auto im_button_size = ImVec2{width / 3.0F - 10.0F, 50.0F};
-
-        toggled_follow = false;
 
         HeroBehaviour_DrawAndLogic(im_button_size);
         HeroFollow_DrawAndLogic(im_button_size);
@@ -284,7 +272,7 @@ void HeroWindow::FollowPlayer()
         !GW::PartyMgr::GetIsPartyLoaded() || GW::PartyMgr::GetIsPartyDefeated())
         return;
 
-    GW::PartyMgr::FlagAll(follow_pos);
+    GameThreadQueue::Enqueue([pos = follow_pos]() { GW::PartyMgr::FlagAll(pos); });
 }
 
 void HeroWindow::StartFollowing()
@@ -301,11 +289,14 @@ void HeroWindow::StartFollowing()
 
 void HeroWindow::StopFollowing()
 {
-    if (following_active)
-        Log::Info("Heroes stopped following the player!");
+    // Gets called every frame while an enemy is targeted, must not send anything to the server if there is no change
+    if (!following_active)
+        return;
+
+    Log::Info("Heroes stopped following the player!");
 
     following_active = false;
-    GW::PartyMgr::UnflagAll();
+    GameThreadQueue::Enqueue([]() { GW::PartyMgr::UnflagAll(); });
 
     if (current_hero_behaviour != current_hero_behaviour_before_follow)
     {
@@ -331,13 +322,10 @@ void HeroWindow::HeroFollow_DrawAndLogic(const ImVec2 &im_button_size)
     {
         if (IsExplorable())
         {
-            following_active = !following_active;
-            toggled_follow = true;
-
             if (following_active)
-                StartFollowing();
-            else
                 StopFollowing();
+            else
+                StartFollowing();
         }
     }
 
@@ -409,10 +397,6 @@ void HeroWindow::HeroFollow_Flagging()
         last_follow_trigger_ms = clock();
 
         HeroSmartSkills::UseFallback();
-    }
-    else if (IsMapReady() && IsExplorable() && toggled_follow)
-    {
-        GW::PartyMgr::UnflagAll();
     }
 }
 

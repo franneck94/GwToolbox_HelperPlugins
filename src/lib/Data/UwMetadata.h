@@ -16,6 +16,7 @@ public:
     ~UwMetadata() {};
 
     void Initialize();
+    void Terminate();
 
     GW::HookEntry MapLoaded_Entry;
     bool load_cb_triggered = false;

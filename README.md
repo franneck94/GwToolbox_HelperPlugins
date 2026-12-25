@@ -40,3 +40,9 @@ Note: For a full list of hexes, conditions and skills to rupt look into the docu
 - MSVC 2022 with C++23
 - VCPKG
 - Optional: Python 3.8+ for the Documentation
+
+### Updating to a new GWToolbox release
+
+The plugins have to be built against the exact GWToolbox release they are used with, otherwise the game crashes.
+Set `GWTOOLBOX_TAG` in `cmake/gwtoolboxpp.cmake` to the tag of the release (e.g. `8.34_Release`), use the vcpkg baseline of
+that release in `vcpkg-configuration.json`, and rebuild from an empty build folder.

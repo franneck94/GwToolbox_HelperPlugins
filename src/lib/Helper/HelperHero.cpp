@@ -12,6 +12,7 @@
 #include <GWCA/Managers/UIMgr.h>
 
 #include "ActionsBase.h"
+#include "GameThreadQueue.h"
 #include "HelperHero.h"
 #include "HelperPlayer.h"
 #include "HelperSkill.h"
@@ -57,6 +58,7 @@ std::tuple<uint32_t, bool> SkillIdxOfHero(const GW::AgentLiving *hero_living, co
     return invalid_case;
 }
 
+// Returns true if the skill usage was queued
 bool HeroUseSkill(const uint32_t target_agent_id, const uint32_t skill_idx, const uint32_t hero_idx_zero_based)
 {
     auto hero_action = GW::UI::ControlAction_Hero1Skill1;
@@ -78,18 +80,17 @@ bool HeroUseSkill(const uint32_t target_agent_id, const uint32_t skill_idx, cons
         return false;
 
     const auto curr_target_id = GW::Agents::GetTargetId();
-    auto success = true;
 
-    GW::GameThread::Enqueue([=, &success] {
+    GameThreadQueue::Enqueue([=] {
         if (target_agent_id && target_agent_id != GW::Agents::GetTargetId())
-            success &= GW::Agents::ChangeTarget(target_agent_id);
+            GW::Agents::ChangeTarget(target_agent_id);
         const auto keypress_id = (GW::UI::ControlAction)(static_cast<uint32_t>(hero_action) + skill_idx);
-        success &= GW::UI::Keypress(keypress_id);
+        GW::UI::Keypress(keypress_id);
         if (curr_target_id && target_agent_id != curr_target_id)
-            success &= GW::Agents::ChangeTarget(curr_target_id);
+            GW::Agents::ChangeTarget(curr_target_id);
     });
 
-    return success;
+    return true;
 }
 
 bool HeroCastSkillIfAvailable(const GW::AgentLiving *hero_living,
@@ -166,8 +167,12 @@ void SetHerosBehaviour(const GW::HeroBehavior hero_behaviour)
 
     for (const auto &hero : party_info->heroes)
     {
-        if (hero.owner_player_id == me_living->login_number)
-            GW::PartyMgr::SetHeroBehavior(hero.agent_id, hero_behaviour);
+        if (!hero.agent_id || hero.owner_player_id != me_living->login_number)
+            continue;
+
+        GameThreadQueue::Enqueue([agent_id = hero.agent_id, hero_behaviour]() {
+            GW::PartyMgr::SetHeroBehavior(agent_id, hero_behaviour);
+        });
     }
 }
 
@@ -198,7 +203,7 @@ bool HeroUseSkill_Main(const GW::Constants::SkillID skill_id,
         if (HeroCastSkillIfAvailable(hero_living, hero_idx_zero_based, skill_id, hero_conditions, target_logic))
         {
 #ifdef _DEBUG_SKILLS
-            Log::Info("Casted %s.", skill_name);
+            Log::Info("Casted %s.", std::string{skill_name}.c_str());
 #else
             (void)skill_name;
 #endif

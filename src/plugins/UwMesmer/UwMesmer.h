@@ -2,7 +2,8 @@
 
 #include "stl_includes.h"
 
-#include <ToolboxUIPlugin.h>
+#include "HelperPlugin.h"
+
 #include <IconsFontAwesome5.h>
 
 #include <GWCA/GameEntities/Agent.h>
@@ -42,7 +43,7 @@ private:
     long delay_ms = 200L;
 };
 
-class UwMesmer : public ToolboxUIPlugin
+class UwMesmer : public HelperPlugin
 {
 public:
     UwMesmer()
@@ -66,8 +67,6 @@ public:
 
     void Initialize(ImGuiContext *, ImGuiAllocFns, HMODULE) override;
     void SignalTerminate() override;
-    bool CanTerminate();
-    void Terminate();
 
     void Draw(IDirect3DDevice9 *) override;
     bool HasSettings() const override

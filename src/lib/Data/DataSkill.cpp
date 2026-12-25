@@ -6,6 +6,7 @@
 #include <GWCA/Managers/SkillbarMgr.h>
 
 #include "DataSkill.h"
+#include "GameThreadQueue.h"
 #include "Logger.h"
 
 DataSkill::DataSkill(const GW::Constants::SkillID id_, const uint32_t idx_)
@@ -35,24 +36,11 @@ RoutineState DataSkill::Cast(const uint32_t current_energy, const uint32_t targe
     if (!CanBeCasted(current_energy))
         return RoutineState::ACTIVE;
 
-    static bool used_the_skill = false;
-
-    if (target_id != 0)
-    {
-        GW::GameThread::Enqueue([&]() {
-            used_the_skill = GW::SkillbarMgr::UseSkill(idx, target_id);
-            if (used_the_skill)
-                Log::Info("Used?: %u", (int)used_the_skill);
-        });
-    }
-    else
-    {
-        GW::GameThread::Enqueue([&]() {
-            used_the_skill = GW::SkillbarMgr::UseSkill(idx);
-            if (used_the_skill)
-                Log::Info("Used?: %u", (int)used_the_skill);
-        });
-    }
+    GameThreadQueue::Enqueue([skill_idx = idx, target_id]() {
+        const auto used_the_skill = GW::SkillbarMgr::UseSkill(skill_idx, target_id);
+        if (used_the_skill)
+            Log::Info("Used?: %u", static_cast<uint32_t>(used_the_skill));
+    });
 
     return RoutineState::FINISHED;
 }

@@ -2,10 +2,11 @@
 
 #include "stl_includes.h"
 
-#include <ToolboxUIPlugin.h>
+#include "HelperPlugin.h"
+
 #include <IconsFontAwesome5.h>
 
-class SmartHexAndCondRemove : public ToolboxUIPlugin
+class SmartHexAndCondRemove : public HelperPlugin
 {
 public:
     SmartHexAndCondRemove() {};
@@ -23,14 +24,12 @@ public:
 
     void Initialize(ImGuiContext *, ImGuiAllocFns, HMODULE) override;
     void SignalTerminate() override;
-    bool CanTerminate() override;
-    void Terminate() override;
     bool HasSettings() const override
     {
         return false;
     }
-    void LoadSettings(const wchar_t *) {};
-    void SaveSettings(const wchar_t *) {};
+    void LoadSettings(const wchar_t *) override {}
+    void SaveSettings(const wchar_t *) override {}
 
     void Draw(IDirect3DDevice9 *) override {};
     void Update(float delta) override;

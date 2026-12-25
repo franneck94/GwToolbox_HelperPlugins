@@ -2,7 +2,8 @@
 
 #include "stl_includes.h"
 
-#include <ToolboxUIPlugin.h>
+#include "HelperPlugin.h"
+
 #include <IconsFontAwesome5.h>
 
 #include <GWCA/GameEntities/Agent.h>
@@ -25,7 +26,7 @@ public:
     std::vector<GW::AgentLiving *> *behemoth_livings = nullptr;
 };
 
-class UwRanger : public ToolboxUIPlugin
+class UwRanger : public HelperPlugin
 {
 public:
     UwRanger()
@@ -51,8 +52,6 @@ public:
 
     void Initialize(ImGuiContext *, ImGuiAllocFns, HMODULE) override;
     void SignalTerminate() override;
-    bool CanTerminate();
-    void Terminate();
 
     void Draw(IDirect3DDevice9 *) override;
     void DrawSettings() override;

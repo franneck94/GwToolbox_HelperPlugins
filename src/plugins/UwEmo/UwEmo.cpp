@@ -5,7 +5,6 @@
 #include <GWCA/Constants/Skills.h>
 #include <GWCA/Context/ItemContext.h>
 #include <GWCA/Context/WorldContext.h>
-#include <GWCA/GWCA.h>
 #include <GWCA/GameContainers/Array.h>
 #include <GWCA/GameContainers/GamePos.h>
 #include <GWCA/GameEntities/Agent.h>
@@ -16,7 +15,6 @@
 #include <GWCA/Managers/ChatMgr.h>
 #include <GWCA/Managers/EffectMgr.h>
 #include <GWCA/Managers/PartyMgr.h>
-#include <GWCA/Utilities/Hooker.h>
 
 #include "ActionsBase.h"
 #include "ActionsUw.h"
@@ -71,12 +69,7 @@ DLLAPI ToolboxPlugin *ToolboxPluginInstance()
 
 void UwEmo::Initialize(ImGuiContext *ctx, const ImGuiAllocFns fns, const HMODULE toolbox_dll)
 {
-    ToolboxUIPlugin::Initialize(ctx, fns, toolbox_dll);
-    if (!GW::Initialize())
-    {
-        GW::Terminate();
-        return;
-    }
+    HelperPlugin::Initialize(ctx, fns, toolbox_dll);
 
     emo_routine.Initialize();
     skillbar.Initialize();
@@ -87,44 +80,31 @@ void UwEmo::Initialize(ImGuiContext *ctx, const ImGuiAllocFns fns, const HMODULE
 
 void UwEmo::SignalTerminate()
 {
-    ToolboxUIPlugin::SignalTerminate();
-    GW::DisableHooks();
-}
-
-bool UwEmo::CanTerminate()
-{
-    return GW::Hook::GetInHookCount() == 0;
-}
-
-void UwEmo::Terminate()
-{
-    ToolboxPlugin::Terminate();
-    GW::StoC::RemoveCallbacks(&uw_metadata.MapLoaded_Entry);
-    GW::StoC::RemoveCallbacks(&uw_metadata.SendChat_Entry);
-    GW::StoC::RemoveCallbacks(&uw_metadata.ObjectiveDone_Entry);
+    uw_metadata.Terminate();
+    skillbar.Terminate();
+    emo_routine.Terminate();
+    HelperPlugin::SignalTerminate();
 }
 
 void UwEmo::LoadSettings(const wchar_t *folder)
 {
-    ToolboxUIPlugin::LoadSettings(folder);
-    ini.LoadFile(GetSettingFile(folder).c_str());
-    show_debug_map = ini.GetBoolValue(Name(), VAR_NAME(show_debug_map), show_debug_map);
-    bag_idx = static_cast<uint32_t>(ini.GetLongValue(Name(), VAR_NAME(bag_idx), bag_idx));
-    slot_idx = static_cast<uint32_t>(ini.GetLongValue(Name(), VAR_NAME(slot_idx), slot_idx));
+    HelperPlugin::LoadSettings(folder);
+    LoadSetting(VAR_NAME(show_debug_map), show_debug_map);
+    LoadSetting(VAR_NAME(bag_idx), bag_idx);
+    LoadSetting(VAR_NAME(slot_idx), slot_idx);
 }
 
 void UwEmo::SaveSettings(const wchar_t *folder)
 {
-    ToolboxUIPlugin::SaveSettings(folder);
-    ini.SetBoolValue(Name(), VAR_NAME(show_debug_map), show_debug_map);
-    ini.SetLongValue(Name(), VAR_NAME(bag_idx), bag_idx);
-    ini.SetLongValue(Name(), VAR_NAME(slot_idx), slot_idx);
-    PLUGIN_ASSERT(ini.SaveFile(GetSettingFile(folder).c_str()) == SI_OK);
+    SaveSetting(VAR_NAME(show_debug_map), show_debug_map);
+    SaveSetting(VAR_NAME(bag_idx), bag_idx);
+    SaveSetting(VAR_NAME(slot_idx), slot_idx);
+    HelperPlugin::SaveSettings(folder);
 }
 
 void UwEmo::DrawSettings()
 {
-    ToolboxUIPlugin::DrawSettings();
+    HelperPlugin::DrawSettings();
 
     static auto _bag_idx = static_cast<int>(bag_idx);
     static auto _slot_idx = static_cast<int>(slot_idx);
@@ -335,6 +315,11 @@ void EmoRoutine::Initialize()
         });
 }
 
+void EmoRoutine::Terminate()
+{
+    GW::StoC::RemoveCallbacks(&Summon_AgentAdd_Entry);
+}
+
 bool EmoRoutine::RoutineWhenInRangeBondLT() const
 {
     if (!lt_agent)
@@ -518,7 +503,7 @@ bool EmoRoutine::RoutineLtAtFusePulls() const
 
     const auto *target_living = target->GetAsAgentLiving();
     if (!target_living || target_living->GetIsMoving() || me_living->GetIsMoving() || target_living->GetIsDead() ||
-        target_living->hp == 0.00F || target_living->primary != static_cast<uint8_t>(GW::Constants::Profession::Mesmer))
+        target_living->hp == 0.00F || target_living->primary != GW::Constants::ProfessionByte::Mesmer)
         return false;
 
     const auto player_pos = GetPlayerPos();
@@ -759,7 +744,7 @@ bool EmoRoutine::RoutineKeepPlayerAlive() const
         if (player_hp_perc > 0.75F)
             return (RoutineState::FINISHED == skillbar->fuse.Cast(player_energy, living->agent_id));
 
-        if (living->primary != static_cast<uint8_t>(GW::Constants::Profession::Ranger) && living->hp < 0.30F)
+        if (living->primary != GW::Constants::ProfessionByte::Ranger && living->hp < 0.30F)
             if (CastBondIfNotAvailable(skillbar->prot, living->agent_id))
                 return true;
     }
@@ -998,6 +983,10 @@ bool EmoRoutine::PauseRoutine() noexcept
 void EmoRoutine::Update()
 {
     static auto paused = false;
+
+    // The agents of the last frame might be freed already
+    lt_agent = nullptr;
+    db_agent = nullptr;
 
     if (GW::PartyMgr::GetIsPartyDefeated() || !IsExplorableInstance())
         action_state = ActionState::INACTIVE;

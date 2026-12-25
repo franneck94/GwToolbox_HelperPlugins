@@ -1,15 +1,14 @@
 #include "stl_includes.h"
 
 #include <GWCA/Constants/Constants.h>
-#include <GWCA/GWCA.h>
 #include <GWCA/GameEntities/Agent.h>
 #include <GWCA/GameEntities/Hero.h>
 #include <GWCA/GameEntities/Map.h>
 #include <GWCA/GameEntities/Party.h>
 #include <GWCA/Managers/AgentMgr.h>
 #include <GWCA/Managers/PartyMgr.h>
-#include <GWCA/Utilities/Hooker.h>
 
+#include "GameThreadQueue.h"
 #include "Helper.h"
 #include "HelperAgents.h"
 #include "HelperHero.h"
@@ -123,7 +122,7 @@ bool RuptEnemies()
 
         if (change_target_to_id)
         {
-            GW::GameThread::Enqueue([&, change_target_to_id] { GW::Agents::ChangeTarget(change_target_to_id); });
+            GameThreadQueue::Enqueue([change_target_to_id] { GW::Agents::ChangeTarget(change_target_to_id); });
             change_target_to_id = 0;
         }
 
@@ -144,7 +143,7 @@ bool RuptEnemies()
         {
             if (TIMER_DIFF(last_time_target_changed) > 10)
             {
-                GW::GameThread::Enqueue([&, player_target] { GW::Agents::ChangeTarget(player_target); });
+                GameThreadQueue::Enqueue([player_target] { GW::Agents::ChangeTarget(player_target); });
                 last_time_target_changed = clock();
             }
 
@@ -165,28 +164,13 @@ DLLAPI ToolboxPlugin *ToolboxPluginInstance()
 
 void SmartSkillRupts::SignalTerminate()
 {
-    ToolboxUIPlugin::SignalTerminate();
-    GW::DisableHooks();
-}
-
-bool SmartSkillRupts::CanTerminate()
-{
-    return GW::Hook::GetInHookCount() == 0;
-}
-
-void SmartSkillRupts::Terminate()
-{
-    ToolboxPlugin::Terminate();
+    HelperPlugin::SignalTerminate();
 }
 
 void SmartSkillRupts::Initialize(ImGuiContext *ctx, const ImGuiAllocFns fns, const HMODULE toolbox_dll)
 {
-    ToolboxUIPlugin::Initialize(ctx, fns, toolbox_dll);
-    if (!GW::Initialize())
-    {
-        GW::Terminate();
-        return;
-    }
+    HelperPlugin::Initialize(ctx, fns, toolbox_dll);
+
     GW::Chat::WriteChat(GW::Chat::CHANNEL_GWCA1, L"Initialized", L"SmartSkillRupts");
 }
 

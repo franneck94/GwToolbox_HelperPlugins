@@ -2,7 +2,8 @@
 
 #include "stl_includes.h"
 
-#include <ToolboxUIPlugin.h>
+#include "HelperPlugin.h"
+
 #include <IconsFontAwesome5.h>
 
 #include <GWCA/GameContainers/Array.h>
@@ -15,7 +16,7 @@
 #include "HelperPlayer.h"
 #include "HelperHero.h"
 
-class HeroWindow : public ToolboxUIPlugin
+class HeroWindow : public HelperPlugin
 {
 public:
     HeroWindow() {};
@@ -33,14 +34,12 @@ public:
 
     void Initialize(ImGuiContext *, ImGuiAllocFns, HMODULE) override;
     void SignalTerminate() override;
-    bool CanTerminate() override;
-    void Terminate() override;
     bool HasSettings() const override
     {
         return true;
     }
-    void LoadSettings(const wchar_t *folder);
-    void SaveSettings(const wchar_t *folder);
+    void LoadSettings(const wchar_t *folder) override;
+    void SaveSettings(const wchar_t *folder) override;
 
     void Draw(IDirect3DDevice9 *) override;
     void Update(float delta) override;
@@ -82,10 +81,9 @@ public:
     GW::GamePos follow_pos = {};
     long ms_with_no_pos_change = 0;
     long move_time_ms = 0;
-    long time_at_last_pos_change;
+    long time_at_last_pos_change = 0;
     uint32_t target_agent_id = 0;
     bool following_active = false;
-    bool toggled_follow = false;
 
     GW::HookEntry AgentCalled_Entry;
     GW::HookEntry GenericValueTarget_Entry;

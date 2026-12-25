@@ -3,13 +3,11 @@
 #include <GWCA/Constants/Constants.h>
 #include <GWCA/Constants/Maps.h>
 #include <GWCA/Constants/Skills.h>
-#include <GWCA/GWCA.h>
 #include <GWCA/GameEntities/Agent.h>
 #include <GWCA/GameEntities/Map.h>
 #include <GWCA/GameEntities/Player.h>
 #include <GWCA/Managers/ChatMgr.h>
 #include <GWCA/Managers/PartyMgr.h>
-#include <GWCA/Utilities/Hooker.h>
 
 #include "ActionsBase.h"
 #include "ActionsUw.h"
@@ -23,7 +21,6 @@
 #include "UtilsGui.h"
 #include "UtilsMath.h"
 
-#include <SimpleIni.h>
 
 #include "UwRanger.h"
 
@@ -49,30 +46,14 @@ DLLAPI ToolboxPlugin *ToolboxPluginInstance()
 
 void UwRanger::Initialize(ImGuiContext *ctx, const ImGuiAllocFns fns, const HMODULE toolbox_dll)
 {
-    ToolboxUIPlugin::Initialize(ctx, fns, toolbox_dll);
-    if (!GW::Initialize())
-    {
-        GW::Terminate();
-        return;
-    }
+    HelperPlugin::Initialize(ctx, fns, toolbox_dll);
 
     WriteChat(GW::Chat::CHANNEL_GWCA1, L"Initialized", L"UwRanger");
 }
 
 void UwRanger::SignalTerminate()
 {
-    ToolboxUIPlugin::SignalTerminate();
-    GW::DisableHooks();
-}
-
-bool UwRanger::CanTerminate()
-{
-    return GW::Hook::GetInHookCount() == 0;
-}
-
-void UwRanger::Terminate()
-{
-    ToolboxPlugin::Terminate();
+    HelperPlugin::SignalTerminate();
 }
 
 void AutoTargetAction::Update()
@@ -120,16 +101,14 @@ void UwRanger::DrawSettings()
 
 void UwRanger::LoadSettings(const wchar_t *folder)
 {
-    ToolboxUIPlugin::LoadSettings(folder);
-    ini.LoadFile(GetSettingFile(folder).c_str());
-    attack_at_auto_target = ini.GetBoolValue(Name(), VAR_NAME(attack_at_auto_target), attack_at_auto_target);
+    HelperPlugin::LoadSettings(folder);
+    LoadSetting(VAR_NAME(attack_at_auto_target), attack_at_auto_target);
 }
 
 void UwRanger::SaveSettings(const wchar_t *folder)
 {
-    ToolboxUIPlugin::SaveSettings(folder);
-    ini.SetBoolValue(Name(), VAR_NAME(attack_at_auto_target), attack_at_auto_target);
-    PLUGIN_ASSERT(ini.SaveFile(GetSettingFile(folder).c_str()) == SI_OK);
+    SaveSetting(VAR_NAME(attack_at_auto_target), attack_at_auto_target);
+    HelperPlugin::SaveSettings(folder);
 }
 
 void UwRanger::DrawSplittedAgents(std::vector<GW::AgentLiving *> livings,
